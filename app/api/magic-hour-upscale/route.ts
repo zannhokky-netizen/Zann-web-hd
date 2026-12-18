@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   try {
-    const apiKey = process.env.MAGIC_HOUR_API_KEY;mhk_live_5CwFhnJYgDwsJerv6552lSNc6DOiDAuJWFLx5oCm9oOPr42XrlJHenMKnzaWG2JA7M7lRccxyDrM3pWj
-    const url = process.env.MAGIC_HOUR_UPSCALER_URL;https://api.magichour.ai/v1/ai-image-upscaler
+    const apiKey = process.env.MAGIC_HOUR_API_KEY;
+    const url = process.env.MAGIC_HOUR_UPSCALER_URL;
 
     if (!apiKey || !url) {
       return NextResponse.json(
@@ -14,7 +14,6 @@ export async function POST(req: Request) {
 
     const body = await req.json();
 
-    // Contoh payload JSON berbasis object (sesuaikan nama field dengan docs Magic Hour)
     const payload = {
       name: body.name || "ZannHD Upscale",
       scale_factor: body.scale_factor ?? 2,
@@ -48,10 +47,9 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json(data);
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err?.message || "Gagal memproses request ke proxy." },
-      { status: 500 }
-    );
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Gagal memproses request ke proxy.";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
