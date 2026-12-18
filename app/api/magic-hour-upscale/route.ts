@@ -16,7 +16,14 @@ function extractResultUrl(data: unknown): string | null {
   if (!data || typeof data !== "object") return null;
   const obj = data as JsonRecord;
 
-  const directKeys = ["resultUrl", "result_url", "output_url", "download_url", "url", "image_url"];
+  const directKeys = [
+    "resultUrl",
+    "result_url",
+    "output_url",
+    "download_url",
+    "url",
+    "image_url",
+  ];
   for (const key of directKeys) {
     const val = obj[key];
     if (typeof val === "string" && /^https?:\/\//i.test(val)) return val;
@@ -74,7 +81,9 @@ async function pollJobIfNeeded(
         const url = extractResultUrl(parsed.data);
         if (url) return url;
 
-        const status = String((parsed.data as JsonRecord)?.status || "").toLowerCase();
+        const status = String(
+          (parsed.data as JsonRecord)?.status || ""
+        ).toLowerCase();
         if (status === "failed" || status === "error" || status === "canceled") {
           return null;
         }
@@ -91,7 +100,10 @@ export async function GET() {
   const hasUrl = Boolean(process.env.MAGIC_HOUR_UPSCALER_URL?.trim());
   return NextResponse.json({
     ok: hasKey && hasUrl,
-    configured: { MAGIC_HOUR_API_KEY: hasKey, MAGIC_HOUR_UPSCALER_URL: hasUrl },
+    configured: {
+      MAGIC_HOUR_API_KEY: hasKey,
+      MAGIC_HOUR_UPSCALER_URL: hasUrl,
+    },
   });
 }
 
@@ -104,31 +116,36 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           ok: false,
-          error: "MAGIC_HOUR_API_KEY atau MAGIC_HOUR_UPSCALER_URL belum diatur di Vercel.",
+          error:
+            "MAGIC_HOUR_API_KEY atau MAGIC_HOUR_UPSCALER_URL belum diatur di Vercel.",
         },
         { status: 503 }
       );
     }
 
     const contentType = req.headers.get("content-type") || "";
-    let input: JsonRecord = {};
+    const input: JsonRecord = {};
 
     if (contentType.includes("multipart/form-data")) {
       const form = await req.formData();
-      for (const [k, v] of form.entries()) {
+      form.forEach((v, k) => {
         if (typeof v === "string") input[k] = v;
-      }
+      });
     } else {
       const rawBody = await req.text();
       if (rawBody.trim()) {
         const parsedReq = safeJsonParse(rawBody);
-        if (!parsedReq.ok || typeof parsedReq.data !== "object" || !parsedReq.data) {
+        if (
+          !parsedReq.ok ||
+          typeof parsedReq.data !== "object" ||
+          !parsedReq.data
+        ) {
           return NextResponse.json(
             { ok: false, error: "Payload ke proxy bukan JSON valid." },
             { status: 400 }
           );
         }
-        input = parsedReq.data as JsonRecord;
+        Object.assign(input, parsedReq.data as JsonRecord);
       }
     }
 
@@ -205,7 +222,8 @@ export async function POST(req: Request) {
       raw: upstreamData,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Kesalahan internal proxy.";
+    const message =
+      err instanceof Error ? err.message : "Kesalahan internal proxy.";
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }
